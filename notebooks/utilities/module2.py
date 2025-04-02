@@ -10,9 +10,16 @@ def visualise_all(images):
     Visualise all the images in an array of images (either k-spaces or reconstructed
     images).
     """
-    for image in images:
-        plt.imshow(np.log1p(np.abs(image)), cmap="gray")
-        plt.show()
+    fig, axes = plt.subplots(2, 3, figsize=(12, 8), dpi=300)
+    axes = axes.flatten()
+
+    for i in range(6):
+        axes[i].imshow(np.log1p(np.abs(images[i])), cmap="gray")
+        axes[i].axis("off")
+        axes[i].set_title(f"Coil {i + 1}", fontsize=16)
+
+    plt.tight_layout()
+    plt.show()
 
 
 def centre_kspaces(kspaces):
@@ -39,7 +46,7 @@ def recon_images(kspaces):
 
 def combine_snr(images):
     """Combine the images by determining their SNRs and taking the RMS of the SNRs."""
-    START_COL = 275
+    START_COL = -15  # Last 15 columns
 
     # Obtain the SNR for each image
     images_snr = []
@@ -52,38 +59,39 @@ def combine_snr(images):
     images_snr = np.array(images_snr)
 
     # Combine the SNR images through RMS
-    combined_image = np.sqrt(np.sum(np.abs(images_snr) ** 2, axis=0))
+    n_coils = len(images)
+    combined_image = np.sqrt(np.sum(np.abs(images_snr) ** 2, axis=0) / n_coils)
     return combined_image
 
 
-def apply_mean(images):
+def apply_mean(images, size=3):
     """Apply a mean filter to each image."""
     images_mean = []
     for image in images:
         image = np.abs(image)
-        image_mean = uniform_filter(image, size=3)
+        image_mean = uniform_filter(image, size=size)
         images_mean.append(image_mean)
 
     return np.array(images_mean)
 
 
-def apply_gaussian(images):
+def apply_gaussian(images, sigma=1):
     """Apply a Gaussian filter to each image."""
     images_gaussian = []
     for image in images:
         image = np.abs(image)
-        image_gaussian = gaussian_filter(image, sigma=1)
+        image_gaussian = gaussian_filter(image, sigma=sigma)
         images_gaussian.append(image_gaussian)
 
     return np.array(images_gaussian)
 
 
-def apply_bilateral(images):
+def apply_bilateral(images, sigma=1):
     """Apply a bilateral filter to each image."""
     images_bilateral = []
     for image in images:
         image = np.abs(image)
-        image_bilateral = denoise_bilateral(image, sigma_spatial=1)
+        image_bilateral = denoise_bilateral(image, sigma_spatial=sigma, mode="reflect")
         images_bilateral.append(image_bilateral)
 
     return np.array(images_bilateral)
