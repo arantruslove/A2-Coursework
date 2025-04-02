@@ -32,14 +32,18 @@ def recon_ossart(sino, gamma, K, n=10):
 
     # Iteratively reconstruct image
     image = np.zeros((sino.shape[0],) * 2)
+    i = 0
     for _ in tqdm(range(K)):
-        i = np.random.randint(0, n)
         sino_sub = split_sino[i]
 
         angles_sub = split_angles[i]
         residual = radon(image, angles_sub) - sino_sub
         gradient = iradon(residual, angles_sub, filter_name=None)
         image = image - gamma * gradient
+
+        # Update section index
+        i += 1
+        i = i % n
     return image
 
 
@@ -57,8 +61,8 @@ def recon_osem(sino, K, n=10):
     split_sino = np.array_split(sino, n, axis=1)
 
     image = np.ones((sino.shape[0],) * 2)
+    i = 0
     for _ in tqdm(range(K)):
-        i = np.random.randint(0, n)
         angles_sub = split_angles[i]
         pet_sino_sub = split_sino[i]
 
@@ -68,4 +72,8 @@ def recon_osem(sino, K, n=10):
             filter_name=None,
         )
         image *= multiplier
+
+        # Update section index
+        i += 1
+        i = i % n
     return image
