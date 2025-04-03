@@ -2,7 +2,7 @@ FROM python:3.11-slim
 
 # Copying project files to the image
 WORKDIR /a2
-COPY . .
+COPY requirements.txt .
 
 # Installing requirements
 RUN pip install -r requirements.txt
