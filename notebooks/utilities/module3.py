@@ -10,7 +10,16 @@ N_SCANS = 40
 
 
 def extract_process_data(data_dir, out_dir):
-    """Extract and process the NIfTI data files."""
+    """
+    Extract and preprocess NIfTI scan and mask files, saving them as NumPy arrays.
+
+    Args:
+        data_dir (str): Path to the directory containing raw .nii files.
+        out_dir (str): Path to the output directory for saving .npy files.
+
+    Returns:
+        None
+    """
 
     os.makedirs("data/module_3/processed", exist_ok=True)
     for i in tqdm(range(N_SCANS)):
@@ -32,7 +41,15 @@ def extract_process_data(data_dir, out_dir):
 
 
 def load_npy_data(data_dir):
-    """Load the scans and masks from the files."""
+    """
+    Load preprocessed scans and masks from NumPy files.
+
+    Args:
+        data_dir (str): Directory containing .npy files.
+
+    Returns:
+        tuple: (scans, masks) where each is a list of NumPy arrays.
+    """
     scans = []
     masks = []
     for i in tqdm(range(N_SCANS)):
@@ -48,9 +65,15 @@ def load_npy_data(data_dir):
 
 def get_subvolume(scan, mask):
     """
-    Retrieve the subvolumes of the scans and masks. Subvolumes found by determining the
-    extremity of the masks in each coordinate direction and then adding a margin of 30
-    voxels in each direction.
+    Extract a subvolume of the scan and mask around the tumor with padding applied in
+    the shape (30, 30, 5).
+
+    Args:
+        scan (np.ndarray): Full CT scan volume.
+        mask (np.ndarray): Corresponding binary mask.
+
+    Returns:
+        tuple: Subvolume of (scan, mask) with margin padding.
     """
     # Get min and max bounds of tumor region
     coords = np.argwhere(mask)
@@ -69,8 +92,14 @@ def get_subvolume(scan, mask):
 
 def create_save_subvolumes(data_dir, out_dir):
     """
-    Extract scans/masks from one directory, obtain the subvolumes, then save to an
-    output directory.
+    Create and save subvolumes for all scans and masks.
+
+    Args:
+        data_dir (str): Directory containing full volume .npy files.
+        out_dir (str): Output directory for subvolume files.
+
+    Returns:
+        None
     """
     for i in tqdm(range(40)):
         # Loading scan and mask
@@ -91,8 +120,14 @@ def create_save_subvolumes(data_dir, out_dir):
 # Thresholding functions
 def min_max_threshold(scan, mask):
     """
-    Creates a binary threshold based off the min/max intensities corresponding to the voxels
-    inside the segmentation.
+    Threshold an image using the min and max intensity values within the mask.
+
+    Args:
+        scan (np.ndarray): Input CT scan.
+        mask (np.ndarray): Binary segmentation mask.
+
+    Returns:
+        np.ndarray: Min/max thresholded scan.
     """
     # Get the scan intensities that correspond to the region where the mask = 1.0
     scan_mask_intensities = scan[mask]
@@ -107,7 +142,16 @@ def min_max_threshold(scan, mask):
 
 
 def min_max_threshold_batch(scans, masks):
-    """Applies min_max_threshold to a batch of scans and masks."""
+    """
+    Apply min-max thresholding to a batch of scans.
+
+    Args:
+        scans (list of np.ndarray): List of CT scans.
+        masks (list of np.ndarray): Corresponding list of masks.
+
+    Returns:
+        list: List of min/max thresholded scans.
+    """
     binary_scans = []
     for scan, mask in zip(scans, masks):
         binary_scan = min_max_threshold(scan, mask)
@@ -117,7 +161,15 @@ def min_max_threshold_batch(scans, masks):
 
 
 def otsu_threshold_batch(scans):
-    """Applies threshold_otsu to a batch of scans and masks."""
+    """
+    Apply Otsu's thresholding method to a batch of scans.
+
+    Args:
+        scans (list of np.ndarray): List of CT scans.
+
+    Returns:
+        list: List of Otsu thresholded scans.
+    """
     binary_scans = []
     for scan in scans:
         threshold = threshold_otsu(scan)
@@ -129,7 +181,16 @@ def otsu_threshold_batch(scans):
 
 # Performance coefficients
 def dice_coefficient(truth, pred):
-    """Computes the Dice Similarity Coefficient between two binary masks."""
+    """
+    Compute Dice Similarity Coefficient between two binary masks.
+
+    Args:
+        truth (np.ndarray): Ground truth binary mask.
+        pred (np.ndarray): Predicted binary mask.
+
+    Returns:
+        float: Dice coefficient score.
+    """
     intersection = np.sum(truth & pred)
     truth_sum = np.sum(truth)
     pred_sum = np.sum(pred)
@@ -141,7 +202,16 @@ def dice_coefficient(truth, pred):
 
 
 def dice_coefficient_batch(truths, preds):
-    """Applies dice_coefficient to a batch of inputs."""
+    """
+    Compute Dice coefficient for a batch of masks.
+
+    Args:
+        truths (list of np.ndarray): Ground truth masks.
+        preds (list of np.ndarray): Predicted masks.
+
+    Returns:
+        np.ndarray: Array of Dice scores.
+    """
     dice_coeffs = []
     for truth, pred in zip(truths, preds):
         dice_coeff = dice_coefficient(truth, pred)
@@ -157,7 +227,9 @@ def compute_energy(intensities):
 
 
 def compute_mad(intensities):
-    """Compute the mean absolute deviation of the pixel intensities from the mean value."""
+    """
+    Compute the mean absolute deviation of the pixel intensities from the mean value.
+    """
     mean = np.mean(intensities)
     abs_deviations = np.abs(intensities - mean)
     return np.mean(abs_deviations)
@@ -169,7 +241,7 @@ def compute_uniformity(intensities, bins):
     return np.sum(hist**2)
 
 
-def compute_metrics(scan, mask, bins="auto"):
+def compute_features(scan, mask, bins="auto"):
     """Compute the energy, MAD, and uniformity features."""
     # Getting segment intensities
     intensities = scan[mask]
@@ -185,10 +257,21 @@ def compute_metrics(scan, mask, bins="auto"):
 
 
 def compute_features_batch(scans, masks, bins="auto"):
-    """Compute the energy, MAD, and uniformity features across a batch of images."""
+    """
+    Compute radiomic features for a batch of scans and masks.
+
+    Args:
+        scans (list of np.ndarray): List of CT scans.
+        masks (list of np.ndarray): Corresponding list of masks.
+        bins (int or str): Histogram bin configuration.
+
+    Returns:
+        np.ndarray: Array of shape (N, 3) where each row contains
+                    (energy, mad, uniformity).
+    """
     features_batch = []
     for scan, mask in zip(scans, masks):
-        features = compute_metrics(scan, mask, bins)
+        features = compute_features(scan, mask, bins)
         features_batch.append(features)
 
     return np.array(features_batch)

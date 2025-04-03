@@ -7,8 +7,14 @@ from skimage.restoration import denoise_bilateral
 
 def visualise_all(images):
     """
-    Visualise all the images in an array of images (either k-spaces or reconstructed
-    images).
+    Display all six coil images in a 2x3 grid.
+
+    Args:
+        images (np.ndarray): Array of complex or magnitude images,
+            with shape (6, H, W), where each element corresponds to a coil.
+
+    Returns:
+        None
     """
     fig, axes = plt.subplots(2, 3, figsize=(12, 8), dpi=300)
     axes = axes.flatten()
@@ -23,14 +29,27 @@ def visualise_all(images):
 
 
 def centre_kspaces(kspaces):
-    """Centre k-spaces."""
+    """
+    Center the zero-frequency component of each k-space using FFT shift.
+
+    Args:
+        kspaces (np.ndarray): Array of raw k-space data per coil.
+
+    Returns:
+        np.ndarray: Centered k-space array.
+    """
     return np.array([np.fft.fftshift(kspace) for kspace in kspaces])
 
 
 def recon_images(kspaces):
     """
-    Reconstruct the images from the k-spaces. Return both the magnitude and the phase of
-    the images.
+    Reconstruct complex images from k-space data via inverse FFT.
+
+    Args:
+        kspaces (np.ndarray): Array of centered k-space data per coil.
+
+    Returns:
+        np.ndarray: Array of reconstructed complex images.
     """
     images = []
     for kspace in kspaces:
@@ -45,7 +64,15 @@ def recon_images(kspaces):
 
 
 def combine_snr(images):
-    """Combine the images by determining their SNRs and taking the RMS of the SNRs."""
+    """
+    Combine coil images using SNR-based root-mean-square (RMS) method.
+
+    Args:
+        images (np.ndarray): Array of complex images per coil.
+
+    Returns:
+        np.ndarray: Combined magnitude image.
+    """
     START_COL = -15  # Last 15 columns
 
     # Obtain the SNR for each image
@@ -65,7 +92,16 @@ def combine_snr(images):
 
 
 def apply_mean(images, size=3):
-    """Apply a mean filter to each image."""
+    """
+    Apply a mean filter to the magnitude of each image.
+
+    Args:
+        images (np.ndarray): Array of complex images per coil.
+        size (int, optional): Kernel size for the mean filter.
+
+    Returns:
+        np.ndarray: Array of mean-filtered images.
+    """
     images_mean = []
     for image in images:
         image = np.abs(image)
@@ -76,7 +112,16 @@ def apply_mean(images, size=3):
 
 
 def apply_gaussian(images, sigma=1):
-    """Apply a Gaussian filter to each image."""
+    """
+    Apply a Gaussian filter to the magnitude of each image.
+
+    Args:
+        images (np.ndarray): Array of complex images per coil.
+        sigma (float, optional): Standard deviation for Gaussian kernel.
+
+    Returns:
+        np.ndarray: Array of Gaussian-filtered images.
+    """
     images_gaussian = []
     for image in images:
         image = np.abs(image)
@@ -87,7 +132,16 @@ def apply_gaussian(images, sigma=1):
 
 
 def apply_bilateral(images, sigma=1):
-    """Apply a bilateral filter to each image."""
+    """
+    Apply a bilateral filter to the magnitude of each image.
+
+    Args:
+        images (np.ndarray): Array of complex images per coil.
+        sigma (float, optional): Spatial standard deviation.
+
+    Returns:
+        np.ndarray: Array of bilateral-filtered images.
+    """
     images_bilateral = []
     for image in images:
         image = np.abs(image)
@@ -98,7 +152,17 @@ def apply_bilateral(images, sigma=1):
 
 
 def butterworth_filter(shape, D0=30, n=2):
-    """Low pass Butterworth filter."""
+    """
+    Create a low-pass Butterworth filter.
+
+    Args:
+        shape (tuple): Shape of the image (height, width).
+        D0 (float, optional): Cutoff frequency.
+        n (int, optional): Filter order.
+
+    Returns:
+        np.ndarray: 2D Butterworth filter.
+    """
     P, Q = shape[0], shape[1]
     u = np.arange(P) - P // 2
     v = np.arange(Q) - Q // 2
@@ -108,8 +172,17 @@ def butterworth_filter(shape, D0=30, n=2):
     return H
 
 
-def apply_butterworth(kspaces, D0, n=2):
-    """Apply a butterworth filter to each k-space."""
+def apply_butterworth(kspaces, D0=30, n=2):
+    """
+    Apply a Butterworth low-pass filter to each k-space.
+
+    Args:
+        kspaces (np.ndarray): Array of k-space data per coil.
+        D0 (float): Cutoff frequency of the filter.
+        n (int, optional): Order of the Butterworth filter.
+    Returns:
+        np.ndarray: Filtered k-spaces.
+    """
     butterworth_map = butterworth_filter(kspaces.shape[1:], D0, n)
 
     kspaces_butterworth = []
