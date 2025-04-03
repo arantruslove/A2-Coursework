@@ -163,13 +163,13 @@ def compute_mad(intensities):
     return np.mean(abs_deviations)
 
 
-def compute_uniformity(intensities, n_bins):
+def compute_uniformity(intensities, bins):
     """Compute the uniformity of the pixel values given the number of bins."""
-    hist, _ = np.histogram(intensities, bins=n_bins, density=True)
+    hist, _ = np.histogram(intensities, bins=bins, density=True)
     return np.sum(hist**2)
 
 
-def compute_metrics(scan, mask, n_bins):
+def compute_metrics(scan, mask, bins="auto"):
     """Compute the energy, MAD, and uniformity features."""
     # Getting segment intensities
     intensities = scan[mask]
@@ -180,15 +180,15 @@ def compute_metrics(scan, mask, n_bins):
     # Computing intensities
     energy = compute_energy(intensities)
     mad = compute_mad(intensities)
-    uniformity = compute_uniformity(intensities, n_bins)
+    uniformity = compute_uniformity(intensities, bins)
     return energy, mad, uniformity
 
 
-def compute_features_batch(scans, masks, n_bins):
+def compute_features_batch(scans, masks, bins="auto"):
     """Compute the energy, MAD, and uniformity features across a batch of images."""
     features_batch = []
     for scan, mask in zip(scans, masks):
-        features = compute_metrics(scan, mask, n_bins)
+        features = compute_metrics(scan, mask, bins)
         features_batch.append(features)
 
     return np.array(features_batch)
