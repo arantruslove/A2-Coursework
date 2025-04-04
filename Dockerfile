@@ -1,10 +1,9 @@
 FROM python:3.11-slim
 
-# Copying project files to the image
 WORKDIR /a2
-COPY requirements.txt .
 
 # Installing requirements
+COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 # Start the Jupyter notebooks on port 8888
